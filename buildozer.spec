@@ -1,9 +1,10 @@
 [app]
 title = petyar
+icon.filename = %(source.dir)s/icon.png
 package.name = petyar
 package.domain = ir.example
 source.dir = .
-source.include_exts = py,ttf,txt
+source.include_exts = py,ttf,txt,png
 version = 0.1
 requirements = python3,kivy==2.3.1,arabic-reshaper,python-bidi==0.4.2,six
 orientation = portrait
