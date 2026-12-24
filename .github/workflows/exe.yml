@@ -1,0 +1,48 @@
+name: Build EXE
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: pip install kivy==2.3.1 arabic-reshaper python-bidi==0.4.2 pyinstaller pillow
+      - name: Create launcher
+        shell: bash
+        run: |
+          cat > run_win.py <<'PY'
+          import os, sys
+          from kivy.config import Config
+          Config.set('graphics', 'width', '420')
+          Config.set('graphics', 'height', '760')
+          import main
+
+          class PetyarApp(main.VeterinaryApp):
+              def init_db(self):
+                  # the database sits next to the exe
+                  if getattr(sys, 'frozen', False):
+                      self.db_path = os.path.join(os.path.dirname(sys.executable), 'veterinary.db')
+                  super().init_db()
+
+          PetyarApp().run()
+          PY
+          cat > petyar.spec <<'PY'
+          from kivy_deps import sdl2, glew
+          from PyInstaller.utils.hooks import collect_submodules
+          a = Analysis(['run_win.py'], pathex=['.'],
+                       datas=[('Vazirmatn-Regular.ttf', '.'), ('Vazirmatn-Bold.ttf', '.')],
+                       hiddenimports=collect_submodules('kivy.uix') + ['arabic_reshaper', 'bidi.algorithm'])
+          pyz = PYZ(a.pure)
+          exe = EXE(pyz, a.scripts, a.binaries, a.datas,
+                    *[Tree(p) for p in (sdl2.dep_bins + glew.dep_bins)],
+                    name='petyar', console=False, icon='icon.png')
+          PY
+      - name: Build
+        run: pyinstaller petyar.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petyar-exe
+          path: dist/petyar.exe
